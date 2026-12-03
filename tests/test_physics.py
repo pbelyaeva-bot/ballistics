@@ -115,12 +115,29 @@ def test_batch_ranges_matches_single_simulate():
     v0s = [35.0, 42.5, 48.0]
     angles = [22.0, 28.0, 35.0]
     batch = simulate_batch_ranges(
-        v0=v0s, angle=angles, h0=1.0, mass=0.145, cd=0.3392, area=0.0043, rho=1.225, g=9.81, dt=0.01
+        v0=v0s,
+        angle=angles,
+        h0=1.0,
+        mass=0.145,
+        cd=0.3392,
+        area=0.0043,
+        rho=1.225,
+        g=9.81,
+        dt=0.01,
     )
     single = np.array(
         [
             simulate(
-                v0=v, angle=a, h0=1.0, mass=0.145, cd=0.3392, area=0.0043, rho=1.225, g=9.81, dt=0.01
+                v0=v,
+                angle=a,
+                h0=1.0,
+                mass=0.145,
+                cd=0.3392,
+                area=0.0043,
+                rho=1.225,
+                g=9.81,
+                use_drag=True,
+                dt=0.01,
             )["range"]
             for v, a in zip(v0s, angles)
         ]
