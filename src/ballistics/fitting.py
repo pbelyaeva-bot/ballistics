@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
 
-from ballistics.physics import simulate, simulate_batch_ranges
+from ballistics.physics import simulate_batch_ranges
 from ballistics.statcast import (
     BASEBALL_AREA_M2,
     BASEBALL_MASS_KG,
