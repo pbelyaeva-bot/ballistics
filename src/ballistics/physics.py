@@ -264,7 +264,26 @@ def find_optimal_angle(
         "optimal_angle": best_angle,
         "max_range": best_traj["range"],
         "time": best_traj["time"],
-    }
+    } 
+
+
+def _hermite_land_alpha(y0: float, y1: float, vy0_dt: float, vy1_dt: float) -> float:
+    lo, hi = 0.0, 1.0
+    for _ in range(50):
+        mid = 0.5 * (lo + hi)
+        t2 = mid * mid
+        t3 = t2 * mid
+        h00 = 2.0 * t3 - 3.0 * t2 + 1.0
+        h10 = t3 - 2.0 * t2 + mid
+        h01 = -2.0 * t3 + 3.0 * t2
+        h11 = t3 - t2
+        y_mid = h00 * y0 + h10 * vy0_dt + h01 * y1 + h11 * vy1_dt
+        if y_mid > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
 def simulate_batch_ranges(
     v0: np.ndarray | list[float],
     angle: np.ndarray | list[float],
@@ -277,7 +296,7 @@ def simulate_batch_ranges(
     use_drag: bool = True,
     dt: float = 0.01,
     max_time: float = 300.0,
-) -> np.ndarray:
+     ) -> np.ndarray:
     """Векторизованный расчёт дальностей полёта для массива ударов."""
     v0_arr = np.asarray(v0, dtype=float)
     angle_arr = np.asarray(angle, dtype=float)
@@ -351,7 +370,7 @@ def simulate_batch_ranges(
                 vy[hit],
                 vy_next[hit],
             ):
-                alpha = _cubic_hermite_root(y0_i, y1_i, vy0_i * dt, vy1_i * dt)
+                alpha = _hermite_land_alpha(y0_i, y1_i, vy0_i * dt, vy1_i * dt)
                 ranges[idx] = x0_i + alpha * (x1_i - x0_i)
                 landed[idx] = True
 

@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from ballistics.fitting import fit_cd
-from ballistics.physics import simulate
+from ballistics.physics import simulate, simulate_batch_ranges
 
 
 def slow_predict_ranges(df: pd.DataFrame, cd: float, dt: float = 0.01) -> np.ndarray:
@@ -36,12 +36,10 @@ def main() -> None:
     v0 = rng.uniform(35.0, 50.0, size=n)
     angle = rng.uniform(20.0, 40.0, size=n)
 
-    from ballistics.physics import simulate_batch_ranges
-
     dist = simulate_batch_ranges(v0=v0, angle=angle, cd=0.3392, dt=0.01)
     df = pd.DataFrame({"v0_ms": v0, "angle_deg": angle, "distance_m": dist})
 
-     """ Профилирование исходного узкого места."""
+    # Профилирование исходного узкого места 
     profiler = cProfile.Profile()
     t0 = time.perf_counter()
     profiler.enable()
@@ -54,8 +52,8 @@ def main() -> None:
     print("=== Топ-5 функций по времени (исходный цикл Python) ===")
     print(s.getvalue())
 
-     """ Замер полного подбора Cd """
-    t_slow_fit = t_slow_one * 12 
+    # Замер полного подбора Cd 
+    t_slow_fit = t_slow_one * 12
     t_start = time.perf_counter()
     res = fit_cd(df, dt=0.01)
     t_fast_fit = time.perf_counter() - t_start

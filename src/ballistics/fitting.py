@@ -60,10 +60,6 @@ def predict_ranges(
         dt=dt,
     )
 
-        preds[i] = res["range"]
-
-    return preds
-
 
 def compute_error_metrics(actual_m: np.ndarray, predicted_m: np.ndarray) -> dict:
     errors = predicted_m - actual_m

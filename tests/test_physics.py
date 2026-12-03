@@ -10,7 +10,6 @@ from ballistics.physics import (
 )
 
 
-
 def test_vacuum_matches_analytical():
     params = dict(
         v0=45.0,
