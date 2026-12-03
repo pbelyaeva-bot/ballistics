@@ -367,7 +367,7 @@ def simulate_batch_ranges(
                 x_next[hit],
                 y[hit_idx],
                 y_next[hit],
-                vy[hit],
+                vy[hit_idx],
                 vy_next[hit],
             ):
                 alpha = _hermite_land_alpha(y0_i, y1_i, vy0_i * dt, vy1_i * dt)
