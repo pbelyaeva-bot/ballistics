@@ -143,3 +143,60 @@ def test_batch_ranges_matches_single_simulate():
         ]
     )
     assert np.allclose(batch, single, atol=1e-11)
+def test_batch_ranges_vacuum_matches_analytical():
+    v0s = [35.0, 42.5, 48.0]
+    angles = [22.0, 28.0, 35.0]
+    batch = simulate_batch_ranges(
+        v0=v0s,
+        angle=angles,
+        h0=1.0,
+        mass=0.145,
+        cd=0.0,
+        area=0.0043,
+        rho=1.225,
+        g=9.81,
+        use_drag=False,
+        dt=0.001,
+    )
+    exact = np.array(
+        [
+            analytical_vacuum(v0=v, angle=a, h0=1.0, g=9.81)["range"]
+            for v, a in zip(v0s, angles)
+        ]
+    )
+    assert np.allclose(batch, exact, rtol=1e-7)
+
+
+def test_batch_ranges_random_sample():
+    rng = np.random.default_rng(42)
+    v0s = rng.uniform(30.0, 55.0, 100)
+    angles = rng.uniform(5.0, 50.0, 100)
+    batch = simulate_batch_ranges(
+        v0=v0s,
+        angle=angles,
+        h0=1.0,
+        mass=0.145,
+        cd=0.3392,
+        area=0.0043,
+        rho=1.225,
+        g=9.81,
+        dt=0.01,
+    )
+    single = np.array(
+        [
+            simulate(
+                v0=v,
+                angle=a,
+                h0=1.0,
+                mass=0.145,
+                cd=0.3392,
+                area=0.0043,
+                rho=1.225,
+                g=9.81,
+                use_drag=True,
+                dt=0.01,
+            )["range"]
+            for v, a in zip(v0s, angles)
+        ]
+    )
+    assert np.allclose(batch, single, rtol=0.0, atol=1e-9)

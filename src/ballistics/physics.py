@@ -267,23 +267,6 @@ def find_optimal_angle(
     } 
 
 
-def _hermite_land_alpha(y0: float, y1: float, vy0_dt: float, vy1_dt: float) -> float:
-    lo, hi = 0.0, 1.0
-    for _ in range(50):
-        mid = 0.5 * (lo + hi)
-        t2 = mid * mid
-        t3 = t2 * mid
-        h00 = 2.0 * t3 - 3.0 * t2 + 1.0
-        h10 = t3 - 2.0 * t2 + mid
-        h01 = -2.0 * t3 + 3.0 * t2
-        h11 = t3 - t2
-        y_mid = h00 * y0 + h10 * vy0_dt + h01 * y1 + h11 * vy1_dt
-        if y_mid > 0.0:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
 def simulate_batch_ranges(
     v0: np.ndarray | list[float],
     angle: np.ndarray | list[float],
@@ -357,21 +340,23 @@ def simulate_batch_ranges(
         vx_next = vx[active] + dvx
         vy_next = vy[active] + dvy
 
-        hit = y_next <= 0.0
+              hit = y_next <= 0.0
         if np.any(hit):
             active_idx = np.flatnonzero(active)
             hit_idx = active_idx[hit]
-            for idx, x0_i, x1_i, y0_i, y1_i, vy0_i, vy1_i in zip(
+            for idx, x0_i, x1_i, y0_i, y1_i, vx0_i, vx1_i, vy0_i, vy1_i in zip(
                 hit_idx,
                 x[hit_idx],
                 x_next[hit],
                 y[hit_idx],
                 y_next[hit],
+                vx[hit_idx],
+                vx_next[hit],
                 vy[hit_idx],
                 vy_next[hit],
             ):
-                alpha = _hermite_land_alpha(y0_i, y1_i, vy0_i * dt, vy1_i * dt)
-                ranges[idx] = x0_i + alpha * (x1_i - x0_i)
+                alpha = _find_ground_fraction(y0_i, vy0_i, y1_i, vy1_i, dt)
+                ranges[idx] = _interp_state(x0_i, vx0_i, x1_i, vx1_i, alpha, dt)
                 landed[idx] = True
 
         still_flying = ~hit

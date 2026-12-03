@@ -38,9 +38,9 @@ def split_train_test(
 def predict_ranges(
     df: pd.DataFrame,
     cd: float,
-    h0: float = 1.0,
-    mass: float = 0.145,
-    area: float = 0.0043,
+    h0: float = DEFAULT_HIT_HEIGHT_M,
+    mass: float = BASEBALL_MASS_KG,
+    area: float = BASEBALL_AREA_M2,
     rho: float = 1.225,
     g: float = 9.81,
     dt: float = 0.01,
@@ -95,8 +95,8 @@ def fit_cd(
         ftol=1e-4,
     )
 
-    best_cd = float(result.x[0])
-    train_preds = predict_ranges(train_df, cd=best_cd, h0=h0, mass=mass, area=area, rho=rho, g=g, dt=dt)
+      best_cd = float(result.x[0])
+    train_preds = result.fun + actual 
     train_metrics = compute_error_metrics(actual, train_preds)
 
     return {
