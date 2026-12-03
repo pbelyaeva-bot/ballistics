@@ -5,8 +5,10 @@ from ballistics.physics import (
     analytical_vacuum,
     find_optimal_angle,
     simulate,
+    simulate_batch_ranges,
     simulate_ivp,
 )
+
 
 
 def test_vacuum_matches_analytical():
@@ -110,3 +112,18 @@ def test_invalid_parameters_raise():
             g=9.81,
             use_drag=True,
         )
+def test_batch_ranges_matches_single_simulate():
+    v0s = [35.0, 42.5, 48.0]
+    angles = [22.0, 28.0, 35.0]
+    batch = simulate_batch_ranges(
+        v0=v0s, angle=angles, h0=1.0, mass=0.145, cd=0.3392, area=0.0043, rho=1.225, g=9.81, dt=0.01
+    )
+    single = np.array(
+        [
+            simulate(
+                v0=v, angle=a, h0=1.0, mass=0.145, cd=0.3392, area=0.0043, rho=1.225, g=9.81, dt=0.01
+            )["range"]
+            for v, a in zip(v0s, angles)
+        ]
+    )
+    assert np.allclose(batch, single, atol=1e-11)

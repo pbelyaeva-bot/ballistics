@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
 
-from ballistics.physics import simulate
+from ballistics.physics import simulate, simulate_batch_ranges
 from ballistics.statcast import (
     BASEBALL_AREA_M2,
     BASEBALL_MASS_KG,
@@ -38,29 +38,28 @@ def split_train_test(
 def predict_ranges(
     df: pd.DataFrame,
     cd: float,
-    h0: float = DEFAULT_HIT_HEIGHT_M,
-    mass: float = BASEBALL_MASS_KG,
-    area: float = BASEBALL_AREA_M2,
+    h0: float = 1.0,
+    mass: float = 0.145,
+    area: float = 0.0043,
     rho: float = 1.225,
     g: float = 9.81,
     dt: float = 0.01,
 ) -> np.ndarray:
+    """Рассчитывает вектор предсказанных дальностей (в метрах) для таблицы ударов."""
     use_drag = cd > 0.0
-    preds = np.empty(len(df), dtype=float)
+    return simulate_batch_ranges(
+        v0=df["v0_ms"].to_numpy(dtype=float),
+        angle=df["angle_deg"].to_numpy(dtype=float),
+        h0=h0,
+        mass=mass,
+        cd=cd,
+        area=area,
+        rho=rho,
+        g=g,
+        use_drag=use_drag,
+        dt=dt,
+    )
 
-    for i, (v0, angle) in enumerate(zip(df["v0_ms"], df["angle_deg"])):
-        res = simulate(
-            v0=float(v0),
-            angle=float(angle),
-            h0=h0,
-            mass=mass,
-            cd=float(cd),
-            area=area,
-            rho=rho,
-            g=g,
-            use_drag=use_drag,
-            dt=dt,
-        )
         preds[i] = res["range"]
 
     return preds

@@ -265,3 +265,105 @@ def find_optimal_angle(
         "max_range": best_traj["range"],
         "time": best_traj["time"],
     }
+def simulate_batch_ranges(
+    v0: np.ndarray | list[float],
+    angle: np.ndarray | list[float],
+    h0: float = 1.0,
+    mass: float = 0.145,
+    cd: float = 0.35,
+    area: float = 0.0043,
+    rho: float = 1.225,
+    g: float = 9.81,
+    use_drag: bool = True,
+    dt: float = 0.01,
+    max_time: float = 300.0,
+) -> np.ndarray:
+    """Векторизованный расчёт дальностей полёта для массива ударов."""
+    v0_arr = np.asarray(v0, dtype=float)
+    angle_arr = np.asarray(angle, dtype=float)
+    if v0_arr.shape != angle_arr.shape:
+        raise ValueError("Массивы v0 и angle должны иметь одинаковую форму.")
+    if v0_arr.size == 0:
+        return np.array([], dtype=float)
+    if np.any(v0_arr <= 0) or np.any(angle_arr < 0) or np.any(angle_arr > 90):
+        raise ValueError("Некорректные значения скорости или угла в выборке.")
+    if mass <= 0 or area <= 0 or rho < 0 or g <= 0 or cd < 0 or dt <= 0 or max_time <= 0 or h0 < 0:
+        raise ValueError("Физические параметры и шаг должны быть положительными.")
+
+    n = v0_arr.size
+    rad = np.deg2rad(angle_arr)
+    x = np.zeros(n, dtype=float)
+    y = np.full(n, float(h0), dtype=float)
+    vx = v0_arr * np.cos(rad)
+    vy = v0_arr * np.sin(rad)
+
+    k = (0.5 * rho * cd * area / mass) if use_drag else 0.0
+
+    def deriv_vec(vx_in: np.ndarray, vy_in: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        if not use_drag or k == 0.0:
+            return np.zeros_like(vx_in), np.full_like(vy_in, -g)
+        speed = np.hypot(vx_in, vy_in)
+        return -k * speed * vx_in, -g - k * speed * vy_in
+
+    ranges = np.zeros(n, dtype=float)
+    landed = np.zeros(n, dtype=bool)
+    max_steps = int(np.ceil(max_time / dt))
+
+    for _ in range(max_steps):
+        if np.all(landed):
+            break
+        active = ~landed
+
+        ax1, ay1 = deriv_vec(vx[active], vy[active])
+        vx2 = vx[active] + 0.5 * dt * ax1
+        vy2 = vy[active] + 0.5 * dt * ay1
+
+        ax2, ay2 = deriv_vec(vx2, vy2)
+        vx3 = vx[active] + 0.5 * dt * ax2
+        vy3 = vy[active] + 0.5 * dt * ay2
+
+        ax3, ay3 = deriv_vec(vx3, vy3)
+        vx4 = vx[active] + dt * ax3
+        vy4 = vy[active] + dt * ay3
+
+        ax4, ay4 = deriv_vec(vx4, vy4)
+
+        dx = (dt / 6.0) * (vx[active] + 2.0 * vx2 + 2.0 * vx3 + vx4)
+        dy = (dt / 6.0) * (vy[active] + 2.0 * vy2 + 2.0 * vy3 + vy4)
+        dvx = (dt / 6.0) * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4)
+        dvy = (dt / 6.0) * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4)
+
+        x_next = x[active] + dx
+        y_next = y[active] + dy
+        vx_next = vx[active] + dvx
+        vy_next = vy[active] + dvy
+
+        hit = y_next <= 0.0
+        if np.any(hit):
+            active_idx = np.flatnonzero(active)
+            hit_idx = active_idx[hit]
+            for idx, x0_i, x1_i, y0_i, y1_i, vy0_i, vy1_i in zip(
+                hit_idx,
+                x[hit_idx],
+                x_next[hit],
+                y[hit_idx],
+                y_next[hit],
+                vy[hit],
+                vy_next[hit],
+            ):
+                alpha = _cubic_hermite_root(y0_i, y1_i, vy0_i * dt, vy1_i * dt)
+                ranges[idx] = x0_i + alpha * (x1_i - x0_i)
+                landed[idx] = True
+
+        still_flying = ~hit
+        if np.any(still_flying):
+            active_idx = np.flatnonzero(active)
+            fly_idx = active_idx[still_flying]
+            x[fly_idx] = x_next[still_flying]
+            y[fly_idx] = y_next[still_flying]
+            vx[fly_idx] = vx_next[still_flying]
+            vy[fly_idx] = vy_next[still_flying]
+
+    if not np.all(landed):
+        ranges[~landed] = x[~landed]
+    return ranges
