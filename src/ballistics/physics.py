@@ -340,7 +340,7 @@ def simulate_batch_ranges(
         vx_next = vx[active] + dvx
         vy_next = vy[active] + dvy
 
-              hit = y_next <= 0.0
+        hit = y_next <= 0.0
         if np.any(hit):
             active_idx = np.flatnonzero(active)
             hit_idx = active_idx[hit]

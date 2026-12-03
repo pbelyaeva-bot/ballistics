@@ -95,7 +95,7 @@ def fit_cd(
         ftol=1e-4,
     )
 
-      best_cd = float(result.x[0])
+    best_cd = float(result.x[0])
     train_preds = result.fun + actual 
     train_metrics = compute_error_metrics(actual, train_preds)
 
